@@ -1,0 +1,48 @@
+# 群玉飞书 · Qunyu Feishu
+
+一套 Android 双机协同的**短信转发 + 远程控制**方案，由全功能版（旧机）与精简版（新机）组成：
+
+- **旧机 · 全功能版（`qunyufly`，包名 `com.qunyu.feishu`）**：短信 / 来电 / 应用通知转发、规则引擎、多通道推送、Root 保活、企业微信 / 飞书 / 钉钉 / 邮件 / 局域网 HTTP 远控、远程发短信、自动解锁、截图、拍照、电量与充电控制、看门狗自修复。
+- **新机 · 精简版（`qunyulite`，包名 `com.qunyu.feishu.lite`）**：只负责把本机消息转发到旧机 / 群通道，静态广播 + Root 白名单保活，无常驻服务、无前台服务、无 LSP，另含「远程控制旧手机」与验证码一键填充。
+- **LSP 模块（`qykeep`，包名 `com.qunyu.feishu.keepalive`）**：开机自动解锁 SIM 卡 PIN、防冻结加固。
+- **Magisk 脚本（`magisk/`）**：`qy_boot.sh`、`qy_keepalive.sh`、`qy_remote_unlock.sh`，负责开机自启、保活哨兵与唤醒。
+
+## 目录
+
+```
+qunyufly/      全功能版源码（AndroidManifest.xml / src / res / build.sh）
+qunyulite/     精简版源码
+qykeep/        LSP 模块源码
+magisk/        Magisk 开机与看门狗脚本
+01-截图-旧机全功能版/   真机界面截图（已对敏感信息打码）
+02-截图-新机精简版/     真机界面截图
+03-宣传视频/            宣传视频 + 电脑端消息截图（已打码）
+04-APK/                 编译好的三份 APK
+05-源码/                与上述一致的脱敏源码副本
+使用说明.md             完整安装、配置、指令与故障排查说明
+```
+
+## 编译
+
+需要 JDK 17、Android SDK 33、Android build-tools（aapt2 / d8 / apksigner / zipalign）。
+三个 `build.sh` 顶部的 `ROOT` / `JDK` / `BT` / `AJ` 按本机路径修改；签名口令**不写在仓库里**，构建前自行设置：
+
+```bash
+export KS_PASS="你的签名口令"
+bash qunyufly/build.sh
+bash qunyulite/build.sh
+bash qykeep/build.sh
+```
+
+首次构建会生成各自的 `.jks` 签名文件（已被 `.gitignore` 排除）。
+
+## 隐私与安全
+
+- 本仓库**不包含**任何个人邮箱、手机号、群机器人 Webhook Key、令牌、锁屏密码、SIM PIN、签名密钥或设备序列号。
+- 锁屏密码 / SIM PIN **无默认值**，需要在使用者自己的手机上设置，AES 加密存储且不回显明文。
+- 所有截图与视频中的群名、取件码、地址、局域网 IP、邮箱等均已做马赛克 + 高斯模糊处理。
+- 若你曾使用过默认密码或公开过 Webhook，请自行在对应平台重置。
+
+## 许可
+
+仅供学习交流，使用前请确认遵守所在地区法律法规与运营商 / 平台服务条款。

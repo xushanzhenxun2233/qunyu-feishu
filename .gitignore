@@ -1,0 +1,10 @@
+*.jks
+*.keystore
+*.idsig
+*.apk
+build/
+.classpath
+.project
+.idea/
+.DS_Store
+*.log
