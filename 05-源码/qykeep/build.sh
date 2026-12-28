@@ -2,7 +2,7 @@
 set -e
 : "${KS_PASS:?请先 export KS_PASS=你的签名口令}"
 ROOT=$(cd "$(dirname "$0")" && pwd)
-WIN_ROOT=$(cd "$(dirname "$0")" && pwd -W)
+WIN_ROOT=$(cd "$(dirname "$0")" && pwd -W | tr '/' '\\')
 TOOLS=${QY_TOOLS:-/f/AI/2026-12-26-11-01-03/tools}
 JDK=$TOOLS/jdk17/jdk-17.0.2
 BT=$TOOLS/bt34/android-14
@@ -17,10 +17,10 @@ rm -rf "$B/classes" "$B/dex" "$B/gen" "$B/base.apk" "$B/unsigned.apk" "$B/aligne
 mkdir -p "$B/classes" "$B/dex" "$B/gen"
 
 echo "[1/6] aapt2 compile"
-"$BT/aapt2.exe" compile --dir "$WIN_ROOT/res" -o ""$WIN_ROOT/build/res.zip""
+"$BT/aapt2.exe" compile --dir "$WIN_ROOT/res" -o "$WIN_ROOT/build/res.zip"
 
 echo "[2/6] aapt2 link"
-"$BT/aapt2.exe" link -o ""$WIN_ROOT/build/base.apk"" -I "$AJ" --manifest "$WIN_ROOT/AndroidManifest.xml" --java ""$WIN_ROOT/build/gen"" \
+"$BT/aapt2.exe" link -o "$WIN_ROOT/build/base.apk" -I "$AJ" --manifest "$WIN_ROOT/AndroidManifest.xml" --java "$WIN_ROOT/build/gen" \
   --min-sdk-version 26 --target-sdk-version 33 --version-code 1 --version-name 1.0.0 "$B/res.zip"
 
 echo "[3/6] javac"
