@@ -43,9 +43,28 @@ public final class RootKeep {
         sp(c).edit().putLong("last_fix", t).apply();
     }
 
-    /** 一次性补齐权限与白名单；返回可直接展示的结果文本 */
+    /** 从 APK assets 读出进程守护脚本内容（失败返回空串） */
+    private static String loadKeepaliveScript(Context c) {
+        java.io.InputStream in = null;
+        try {
+            in = c.getAssets().open("qy_lite_keepalive.sh");
+            java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
+            byte[] buf = new byte[4096];
+            int n;
+            while ((n = in.read(buf)) > 0) bos.write(buf, 0, n);
+            return bos.toString("UTF-8");
+        } catch (Throwable t) {
+            Log.w("QyRoot", "load keepalive script failed: " + t);
+            return "";
+        } finally {
+            if (in != null) { try { in.close(); } catch (Throwable ignored) {} }
+        }
+    }
+
+    /** 一次性补齐权限与白名单，并部署进程存活守护脚本；返回可直接展示的结果文本 */
     public static String fix(Context c) {
         final Context app = c.getApplicationContext();
+        final String keepaliveSh = loadKeepaliveScript(app);
         String cmd =
                 "for p in android.permission.RECEIVE_SMS android.permission.SEND_SMS " +
                 "android.permission.READ_PHONE_STATE android.permission.READ_CALL_LOG " +
@@ -61,6 +80,17 @@ public final class RootKeep {
                 "[ \"$cur\" = \"null\" ] && cur=\"\"; " +
                 "case \"$cur\" in *" + PKG + "*) ;; *) " +
                 "settings put secure no_frozen \"${cur:+$cur,}" + PKG + "\" >/dev/null 2>&1 ;; esac; " +
+                // 部署进程存活守护脚本到 KernelSU/Magisk 的 service.d，开机自启、每 60 秒补拉起
+                (keepaliveSh.isEmpty() ? "" :
+                "SD=/data/adb/service.d; mkdir -p $SD 2>/dev/null; " +
+                "cat > $SD/qy_lite_keepalive.sh <<'QYEOF'\n" + keepaliveSh + "\nQYEOF\n" +
+                "chmod 755 $SD/qy_lite_keepalive.sh 2>/dev/null; " +
+                // 若脚本还没在跑（首次部署 / 开机后未启动），立即启动一个
+                "pidf=/data/local/tmp/qy_lite_keepalive.pid; " +
+                "old=$(cat $pidf 2>/dev/null); " +
+                "if [ -z \"$old\" ] || [ ! -d \"/proc/$old\" ] || ! grep -q qy_lite_keepalive \"/proc/$old/cmdline\" 2>/dev/null; then " +
+                "if command -v setsid >/dev/null 2>&1; then setsid sh $SD/qy_lite_keepalive.sh </dev/null >/dev/null 2>&1 & " +
+                "else sh $SD/qy_lite_keepalive.sh </dev/null >/dev/null 2>&1 & fi; fi; ") +
                 "echo FIXED";
         Log.i("QyRoot", "fix start");
         Root.Result r = Root.exec(cmd);

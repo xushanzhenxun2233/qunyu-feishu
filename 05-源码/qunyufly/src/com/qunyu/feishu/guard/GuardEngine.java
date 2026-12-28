@@ -54,6 +54,8 @@ public class GuardEngine {
     private ScheduledExecutorService healthExec;
     private ScheduledExecutorService mailExec;
     private long lastHealthAt = 0;
+    /** 后台定时体检涉及 su（Magisk 每次授权都会弹提示），默认拉长到 10 分钟一次；手动「状态体检」不受限 */
+    private static final long ROOT_HEALTH_INTERVAL_MS = 10 * 60 * 1000L;
     private long lastRepairAt = 0;
     private long repairWindowStart = 0;
     private int repairCount = 0;
@@ -89,7 +91,7 @@ public class GuardEngine {
                     prefs.addLog("体检异常: " + shortMsg(t));
                 }
             }
-        }, 3, 30, TimeUnit.SECONDS);
+        }, 3, 60, TimeUnit.SECONDS);
         healthExec.execute(new Runnable() {
             @Override
             public void run() {
@@ -364,6 +366,7 @@ public class GuardEngine {
         if (c.contains("解锁") || c.contains("进入桌面") || c.contains("回桌面") || c.contains("桌面")) return "解锁并回到桌面";
         if (c.contains("常亮") || c.contains("屏幕不黑") || c.contains("保持亮屏")) return "开启屏幕常亮";
         if (c.contains("恢复锁屏") || c.contains("锁屏时间")) return "恢复自动锁屏";
+        if (c.contains("删除照片") || c.contains("清除照片")) return "删除本机拍照留存";
         if (c.contains("拍照") || c.contains("自拍") || c.contains("前置") || c.toLowerCase(Locale.US).contains("photo")) return "前置拍照并回传";
         if (c.contains("截图") || c.contains("截屏") || c.toLowerCase(Locale.US).contains("screenshot")) return "截取屏幕并回传";
         if (c.contains("重启手机") || c.contains("手机重启") || c.contains("重启设备") || c.contains("重启系统") || c.contains("重启一下")) return "重启手机";
@@ -378,6 +381,9 @@ public class GuardEngine {
     private String executeCommand(String content) {
         if (content.contains("帮助") || content.toLowerCase(Locale.US).contains("help")) {
             return helpText();
+        }
+        if (content.contains("删除照片") || content.contains("清除照片")) {
+            return deleteLocalPhotos(ctx, prefs);
         }
         if (content.contains("发短信") || content.contains("发送短信")) {
             String r = sendSmsCommand(content);
@@ -454,6 +460,27 @@ public class GuardEngine {
         return to;
     }
 
+    /** 删除本机所有远程拍照留存（默认不留存；开启留存后存在应用私有 files/qy_photos） */
+    public static String deleteLocalPhotos(Context ctx, GuardPrefs prefs) {
+        int n = 0;
+        try {
+            File dir = new File(ctx.getExternalFilesDir(null), "qy_photos");
+            if (dir != null && dir.isDirectory()) {
+                File[] fs = dir.listFiles();
+                if (fs != null) {
+                    for (File f : fs) {
+                        if (f.isFile() && f.delete()) n++;
+                    }
+                }
+            }
+            File legacy = new File(ctx.getExternalFilesDir(null), "qy_front_last.jpg");
+            if (legacy.isFile() && legacy.delete()) n++;
+        } catch (Throwable ignored) {}
+        String msg = "已删除本机拍照留存 " + n + " 张" + (n == 0 ? "（原本就没有本地留存，照片只走回执通道）" : "");
+        if (prefs != null) prefs.addLog(msg);
+        return msg;
+    }
+
     /** 解锁到桌面 → 拉起专用大字遮罩页（禁用触摸）→ 拍照回执 → 自动回桌面并熄屏 */
     private String capturePhotoAndSend(String content) {
         Unlock.unlockToHome(prefs.pin());
@@ -471,6 +498,7 @@ public class GuardEngine {
         Root.Result r = Root.exec("input keyevent 224; sleep 0.8; screencap -p " + path);
         if (r.code != 0) return "截图失败: " + r.out;
         byte[] png = readFile(path);
+        try { new File(path).delete(); } catch (Throwable ignored) {}
         if (png == null || png.length < 100) return "截图失败: 文件为空";
         int kb = png.length / 1024;
         if (useEmailForPhoto(ctx, prefs, content)) {
@@ -593,8 +621,8 @@ public class GuardEngine {
     }
 
     /**
-     * 远程发短信指令：发短信 13800138000 短信内容（号码与内容都可远程任意修改，多个号码用逗号分隔）。
-     * 例：群玉飞书 发短信 13800138000 您的验证码是 123456
+     * 远程发短信指令：发短信 手机号 短信内容（号码与内容都可远程任意修改，多个号码用逗号分隔）。
+     * 注意：示例号只写中文占位，不写真实手机号，避免复制后误发短信产生费用。
      */
     private String sendSmsCommand(String content) {
         String rest = content;
@@ -604,16 +632,16 @@ public class GuardEngine {
         if (idx < 0) return null;
         rest = rest.substring(idx + kwLen).trim();
         if (rest.startsWith("：") || rest.startsWith(":")) rest = rest.substring(1).trim();
-        if (rest.isEmpty()) return "请按格式发送：发短信 13800138000 短信内容";
+        if (rest.isEmpty()) return "请按格式发送：发短信 手机号 短信内容";
         int sp = 0;
         while (sp < rest.length() && !Character.isWhitespace(rest.charAt(sp)) && rest.charAt(sp) != '：' && rest.charAt(sp) != ':') sp++;
         String numbers = rest.substring(0, sp).trim();
         String text = rest.substring(sp).trim();
         if (text.startsWith("：") || text.startsWith(":")) text = text.substring(1).trim();
         if (numbers.isEmpty() || !numbers.matches("[0-9+\\-,，\\s]{5,60}")) {
-            return "手机号格式不对，示例：发短信 13800138000 您的验证码是 123456";
+            return "手机号格式不对，格式：发短信 手机号 短信内容（多个号码用逗号分隔）";
         }
-        if (text.isEmpty()) return "请带上要发送的短信内容，示例：发短信 13800138000 您的验证码是 123456";
+        if (text.isEmpty()) return "请带上要发送的短信内容，格式：发短信 手机号 短信内容";
 
         // ColorOS 在锁屏（keyguard 未解除）时会直接拒绝 SEND_SMS：
         //   OplusPermissionInterceptPolicy: behind keyguard, reject it! app is com.qunyu.feishu
@@ -835,15 +863,16 @@ public class GuardEngine {
 
     /** 纯可复制指令清单：每行直接复制发送即可执行，不写功能说明 */
     public static String helpText() {
-        return "QYCMD:拍照\n" +
+        return                 "QYCMD:拍照\n" +
                 "QYCMD:截图\n" +
+                "QYCMD:删除照片\n" +
                 "QYCMD:手机电量\n" +
                 "QYCMD:状态体检\n" +
                 "QYCMD:解锁\n" +
                 "QYCMD:重启手机\n" +
                 "QYCMD:重启\n" +
                 "QYCMD:修复\n" +
-                "QYCMD:发短信 13800138000 短信内容\n" +
+                "QYCMD:发短信 手机号 短信内容\n" +
                 "QYCMD:限制充电 30W\n" +
                 "QYCMD:充电上限 80\n" +
                 "QYCMD:取消充电上限\n" +
@@ -881,9 +910,9 @@ public class GuardEngine {
 
     public void doHealth(boolean force) {
         long now = System.currentTimeMillis();
-        if (!force && now - lastHealthAt < 12000) return;
-        lastHealthAt = now;
         try { ScreenKeeper.sweep(ctx, prefs); } catch (Throwable ignored) {}
+        if (!force && now - lastHealthAt < ROOT_HEALTH_INTERVAL_MS) return;
+        lastHealthAt = now;
         try { checkRemoteUnlockResult(); } catch (Throwable ignored) {}
         Health h = Health.check();
         prefs.setLastCheck(now);

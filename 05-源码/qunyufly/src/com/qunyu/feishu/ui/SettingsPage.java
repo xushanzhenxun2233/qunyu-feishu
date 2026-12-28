@@ -44,7 +44,7 @@ class SettingsPage extends Page {
     private LinearLayout guardCard;
 
     private QyTextField fEmail, fCode, fAllow, fInterval, fPin, fSimPin, fCmdFrom, fHttpPort, fHttpToken;
-    private QySwitch swAuto, swAlert, swReply, swIdle, swOverlay, swHttp;
+    private QySwitch swAuto, swAlert, swReply, swIdle, swOverlay, swHttp, swSimAuto, swSavePhoto;
     private String replyChannelId = "";
     private LinearLayout replyChipsRow;
     private TextView tvReplyChHint, tvHttpInfo;
@@ -533,9 +533,11 @@ class SettingsPage extends Page {
         fPin.setRevealEnabled(false);
         card.addView(fPin, Qy.match(14));
         fSimPin = new QyTextField(c, "SIM 卡 PIN 码（开机自动解锁 SIM 用，仅数字）", "", InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD, false);
-        fSimPin.setHelper("由 LSP 模块在开机 SIM 解锁界面自动输入；留空不修改");
+        fSimPin.setHelper("由 LSP 模块在 SIM 解锁界面自动输入；留空不修改");
         fSimPin.setRevealEnabled(false);
         card.addView(fSimPin, Qy.match(14));
+        swSimAuto = new QySwitch(c);
+        card.addView(switchRow("SIM PIN 自动解锁（本地开机 / 重启 / 远程）", "开启后 LSP 模块自动输入并清除 PIN 界面；关闭后任何重启都不再自动输入，避免误锁卡", swSimAuto));
 
         swAuto = new QySwitch(c);
         card.addView(switchRow("异常时自动修复并重新加载", "体检发现进程 / 前台服务 / 权限异常时自动用 Root 修复", swAuto));
@@ -547,6 +549,16 @@ class SettingsPage extends Page {
         card.addView(switchRow("IMAP IDLE 实时收取", "长连接推送，收到远控指令邮件立即执行（推荐开启）", swIdle));
         swOverlay = new QySwitch(c);
         card.addView(switchRow("执行前轻提示（可选）", "默认关闭，不弹窗、不拉主程序前台；开启后仅在屏幕顶部显示原生悬浮提示并延时 1 秒执行", swOverlay));
+        swSavePhoto = new QySwitch(c);
+        card.addView(switchRow("远程拍照本机留存（默认关闭）", "默认照片只经企业微信回执通道发回，手机本地不存、不进相册；开启后额外存到应用私有 qy_photos 目录", swSavePhoto));
+        TextView delPhotos = Qy.outlined(c, "删除本机拍照留存", 0);
+        delPhotos.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                Qy.snack(act, com.qunyu.feishu.guard.GuardEngine.deleteLocalPhotos(c, gp));
+            }
+        });
+        card.addView(delPhotos, Qy.match(10));
 
         TextView save = Qy.filled(c, "保存配置", 0);
         LinearLayout.LayoutParams slp = Qy.match(16);
@@ -609,6 +621,8 @@ class SettingsPage extends Page {
         swReply.setChecked(gp.replyMail(), false);
         swIdle.setChecked(gp.idle(), false);
         swOverlay.setChecked(gp.overlay(), false);
+        swSimAuto.setChecked(gp.simAutoUnlock(), false);
+        swSavePhoto.setChecked(gp.savePhotoLocal(), false);
     }
 
     private boolean saveGuardFields(boolean snack) {
@@ -670,6 +684,8 @@ class SettingsPage extends Page {
         gp.setReplyMail(swReply.isChecked());
         gp.setIdle(swIdle.isChecked());
         gp.setOverlay(swOverlay.isChecked());
+        gp.setSimAutoUnlock(swSimAuto.isChecked());
+        gp.setSavePhotoLocal(swSavePhoto.isChecked());
         fPin.setText("");
         String p = gp.pin();
         fPin.edit().setHint("已设置（" + p.length() + " 位），留空不修改");

@@ -82,7 +82,7 @@ ensure_white
 
 log "watchdog started pid=$$"
 
-# 3) 主循环：每 1 秒检查「亮屏哨兵」，每 30 秒补白名单并拉起进程。
+# 3) 主循环：每 1 秒检查「亮屏哨兵」，每 30 秒检查进程，每 5 分钟补一次白名单。
 # ColorOS 会丢弃本应用的屏幕 WakeLock，且熄屏时 Magisk 管理器被冻结会导致 su 卡住；
 # 由 root 守护脚本直接 input keyevent 224 点亮屏幕，不经过 su 授权，彻底解决黑屏弹悬浮窗的问题。
 WAKE_FLAG="/sdcard/Android/data/$PKG/files/qy_wake"
@@ -92,7 +92,7 @@ ACTIVE_FLAG="/sdcard/Android/data/$PKG/files/qy_active"
 CMD_NOTIF_FILE=/data/local/tmp/qy_last_cmd_notif
 i=0
 while true; do
-    ensure_white
+    [ $((i % 10)) -eq 0 ] && ensure_white
     p=$(pidof "$PKG" 2>/dev/null)
     if [ -z "$p" ]; then
         if [ ! -f /data/adb/qy_keepalive_off ]; then

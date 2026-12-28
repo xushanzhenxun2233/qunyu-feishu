@@ -45,7 +45,8 @@ import io.github.libxposed.api.XposedModuleInterface.PackageReadyParam;
  * 三、作用域 com.android.systemui（开机自动输入 SIM 卡 PIN）
  *   - ColorOS：KeyguardSimPinView.checkSimPikOrPuk 前注入 mEntry；BaseKeyguardSimView.onResume 后自动提交一次；
  *   - AOSP 兜底：KeyguardSimPinViewController / KeyguardSimPinView.checkPin；
- *   - PIN 从主程序 ContentProvider（content://com.qunyu.feishu.guard/sim）读取，主程序未安装 / 未解锁时用本地缓存；两者都没有则不自动输入；
+ *   - PIN 从主程序 ContentProvider（content://com.qunyu.feishu.guard/sim）读取 pin/auto，主程序未安装 / 未解锁时用本地缓存；
+ *     auto=0 时清除缓存并停止自动输入（总开关在「设置 → 保活与远控 → SIM PIN 自动解锁」，本地开机 / 重启 / 远程重启统一生效）；
  *   - 每次开机只尝试一次，防止 SIM 卡被锁。
  */
 public class XposedEntry extends XposedModule {
@@ -485,8 +486,15 @@ public class XposedEntry extends XposedModule {
 
     /* ---------------- SIM PIN 读取：Provider → 本地缓存（都没有则返回空，不自动输入） ---------------- */
 
+    /** 主程序 Provider 明确返回 auto=0 时清除本地缓存并返回空，确保开关关闭后本地开机 / 重启 / 远程重启都不再输入 PIN */
     private String loadSimPin(Context ctx) {
-        String p = queryProviderPin(ctx);
+        SimConfig cfg = queryProviderSim(ctx);
+        if (cfg != null && !cfg.auto) {
+            clearCachedPin();
+            log("auto-submit: disabled by user switch");
+            return SIM_DEFAULT;
+        }
+        String p = cfg == null ? null : cfg.pin;
         if (p != null && p.length() >= 4) {
             cacheSimPin(p);
             return p;
@@ -496,17 +504,26 @@ public class XposedEntry extends XposedModule {
         return SIM_DEFAULT;
     }
 
-    private String queryProviderPin(Context ctx) {
+    private static class SimConfig {
+        boolean auto = true;
+        String pin = null;
+    }
+
+    private SimConfig queryProviderSim(Context ctx) {
         if (ctx == null) return null;
         Cursor c = null;
         try {
             c = ctx.getContentResolver().query(Uri.parse(SIM_URI), null, null, null, null);
             if (c != null && c.moveToFirst()) {
-                int idx = c.getColumnIndex("pin");
-                if (idx >= 0) {
-                    String v = c.getString(idx);
-                    if (v != null && v.trim().length() >= 4) return v.trim();
+                SimConfig cfg = new SimConfig();
+                int ai = c.getColumnIndex("auto");
+                if (ai >= 0) cfg.auto = !"0".equals(c.getString(ai));
+                int pi = c.getColumnIndex("pin");
+                if (pi >= 0) {
+                    String v = c.getString(pi);
+                    if (v != null && v.trim().length() >= 4) cfg.pin = v.trim();
                 }
+                return cfg;
             }
         } catch (Throwable ignored) {
         } finally {
@@ -515,6 +532,12 @@ public class XposedEntry extends XposedModule {
             }
         }
         return null;
+    }
+
+    private void clearCachedPin() {
+        File dir = mDeFiles;
+        if (dir == null) return;
+        try { new File(dir, SIM_CACHE).delete(); } catch (Throwable ignored) {}
     }
 
     private void cacheSimPin(String pin) {

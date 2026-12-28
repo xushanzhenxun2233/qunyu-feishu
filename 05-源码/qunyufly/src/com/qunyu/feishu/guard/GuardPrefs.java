@@ -125,7 +125,11 @@ public class GuardPrefs {
     public boolean httpEnabled() { return sp.getBoolean("http_enabled", true); }
     public void setHttpEnabled(boolean v) { sp.edit().putBoolean("http_enabled", v).apply(); }
 
-    /** 锁屏密码 / SIM PIN 不设默认值：由用户在「设置 → 保活与远控」中按本机实际情况填写（界面不回显明文） */
+    /**
+     * 锁屏密码 / SIM PIN 的出厂默认值。
+     * 本仓库不包含任何真实密码：默认留空（需使用者自行在设置页填写一次）。
+     * 若想编译出带默认值的包，可自行把下面的常量改成你的 PIN。
+     */
     public static final String DEFAULT_PIN = "";
 
     public String pin() {
@@ -141,6 +145,14 @@ public class GuardPrefs {
         return v.isEmpty() ? DEFAULT_PIN : v;
     }
     public void setSimPin(String v) { sp.edit().putString("sim_pin", Secret.enc(v)).commit(); }
+
+    /** SIM PIN 自动解锁总开关（本地开机 / 本地重启 / 远程重启都生效，默认开启） */
+    public boolean simAutoUnlock() { return sp.getBoolean("sim_auto_unlock", true); }
+    public void setSimAutoUnlock(boolean v) { sp.edit().putBoolean("sim_auto_unlock", v).commit(); }
+
+    /** 远程拍照是否在本机应用私有目录留存（默认关闭，照片只走回执通道，不落盘不进相册） */
+    public boolean savePhotoLocal() { return sp.getBoolean("save_photo_local", false); }
+    public void setSavePhotoLocal(boolean v) { sp.edit().putBoolean("save_photo_local", v).commit(); }
 
     public boolean pendingRemoteUnlock() { return sp.getBoolean("pending_remote_unlock", false); }
     public void setPendingRemoteUnlock(boolean v) { sp.edit().putBoolean("pending_remote_unlock", v).commit(); }

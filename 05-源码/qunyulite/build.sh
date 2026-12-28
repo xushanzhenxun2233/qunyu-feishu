@@ -1,11 +1,13 @@
 #!/bin/bash
 set -e
 : "${KS_PASS:?请先 export KS_PASS=你的签名口令}"
-ROOT=/f/AI/2026-12-26-11-01-03
-JDK=$ROOT/tools/jdk17/jdk-17.0.2
-BT=$ROOT/tools/bt34/android-14
-AJ=$ROOT/tools/plat33/android-13/android.jar
-PRJ=$ROOT/qunyulite
+ROOT=$(cd "$(dirname "$0")" && pwd)
+WIN_ROOT=$(cd "$(dirname "$0")" && pwd -W)
+TOOLS=${QY_TOOLS:-/f/AI/2026-12-26-11-01-03/tools}
+JDK=$TOOLS/jdk17/jdk-17.0.2
+BT=$TOOLS/bt34/android-14
+AJ=$TOOLS/plat33/android-13/android.jar
+PRJ=$ROOT
 B=$PRJ/build
 
 export JAVA_HOME=$JDK
@@ -15,10 +17,10 @@ rm -rf "$B/classes" "$B/dex" "$B/gen" "$B/base.apk" "$B/unsigned.apk" "$B/aligne
 mkdir -p "$B/classes" "$B/dex" "$B/gen"
 
 echo "[1/7] aapt2 compile"
-"$BT/aapt2.exe" compile --dir "$PRJ/res" -o "$B/res.zip"
+"$BT/aapt2.exe" compile --dir "$WIN_ROOT/res" -o ""$WIN_ROOT/build/res.zip""
 
 echo "[2/7] aapt2 link"
-"$BT/aapt2.exe" link -o "$B/base.apk" -I "$AJ" --manifest "$PRJ/AndroidManifest.xml" --java "$B/gen" \
+"$BT/aapt2.exe" link -o ""$WIN_ROOT/build/base.apk"" -I "$AJ" --manifest "$WIN_ROOT/AndroidManifest.xml" --java ""$WIN_ROOT/build/gen"" \
   --min-sdk-version 26 --target-sdk-version 33 --version-code 1 --version-name 1.0.0 "$B/res.zip"
 
 echo "[3/7] javac"
@@ -30,7 +32,7 @@ CLASSES=$(find "$B/classes" -name "*.class")
 "$JDK/bin/java" -cp "$BT/lib/d8.jar" com.android.tools.r8.D8 --release --lib "$AJ" --min-api 26 --output "$B/dex" $CLASSES
 
 echo "[5/7] package"
-python "$PRJ/add_dex.py" "$B/base.apk" "$B/dex/classes.dex" "$B/unsigned.apk"
+python "$PRJ/add_dex.py" "$B/base.apk" "$B/dex/classes.dex" "$B/unsigned.apk" "$ROOT/magisk/qy_lite_keepalive.sh"
 
 echo "[6/7] zipalign"
 "$BT/zipalign.exe" -f 4 "$B/unsigned.apk" "$B/aligned.apk"

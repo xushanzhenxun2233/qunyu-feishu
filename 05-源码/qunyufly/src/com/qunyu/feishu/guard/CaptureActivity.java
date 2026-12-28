@@ -16,6 +16,8 @@ import com.qunyu.feishu.core.Model;
 import com.qunyu.feishu.core.Smtp;
 import com.qunyu.feishu.ui.Qy;
 
+import java.io.File;
+import java.io.FileOutputStream;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
@@ -48,6 +50,23 @@ public class CaptureActivity extends Activity {
                         reply = "前置拍照失败: " + (FrontCamera.lastError.isEmpty() ? "未知错误" : FrontCamera.lastError);
                     } else {
                         int kb = data.length / 1024;
+                        String savedLocal = "";
+                        // 默认不落盘、不进相册；仅当用户主动打开「拍照后本地留存」时才存到应用私有目录
+                        if (prefs.savePhotoLocal()) {
+                            String stamp = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.CHINA).format(new Date());
+                            File dir = new File(getExternalFilesDir(null), "qy_photos");
+                            if (dir.exists() || dir.mkdirs()) {
+                                File f = new File(dir, "qy_front_" + stamp + ".jpg");
+                                try {
+                                    FileOutputStream fos = new FileOutputStream(f);
+                                    fos.write(data);
+                                    fos.close();
+                                    savedLocal = "；本机已留存 qy_photos/" + f.getName();
+                                } catch (Exception e) {
+                                    savedLocal = "；本机留存失败: " + e.getMessage();
+                                }
+                            }
+                        }
                         // 默认走「旧机 → 新机」回执通道（企业微信直接回传图片）；
                         // 只有指令里显式附了邮箱，或回执通道本身就是邮件时，才改用邮件。
                         if (GuardEngine.useEmailForPhoto(CaptureActivity.this, prefs, content)) {
@@ -60,18 +79,18 @@ public class CaptureActivity extends Activity {
                                 Smtp.sendAttachment(prefs.email(), prefs.code(), to,
                                         "【群玉飞书】前置拍照", body, data,
                                         "qunyu_front_" + stamp + ".jpg", "image/jpeg");
-                                reply = "已前置拍照并发送到邮箱 " + to + "（" + kb + " KB）";
+                                reply = "已前置拍照并发送到邮箱 " + to + "（" + kb + " KB）" + savedLocal;
                             } catch (Exception e) {
-                                reply = "拍照成功，但邮件发送失败: " + e.getMessage();
+                                reply = "拍照成功，但邮件发送失败: " + e.getMessage() + savedLocal;
                             }
                         } else {
                             Model.Channel ch = GuardEngine.replyChannel(CaptureActivity.this, prefs);
                             String label = ch == null ? "未配置" : (ch.name == null || ch.name.isEmpty() ? ch.type : ch.name);
                             ChannelSender.Result ir = GuardEngine.sendReplyImage(CaptureActivity.this, prefs, data);
                             if (ir.ok) {
-                                reply = "已前置拍照，照片已通过回执通道「" + label + "」发回（" + kb + " KB，压缩后发送）";
+                                reply = "已前置拍照，照片已通过回执通道「" + label + "」发回（" + kb + " KB，压缩后发送）" + savedLocal;
                             } else {
-                                reply = "拍照成功（" + kb + " KB），但照片经回执通道发回失败: " + ir.detail + "（未改用邮箱）";
+                                reply = "拍照成功（" + kb + " KB），但照片经回执通道发回失败: " + ir.detail + "（未改用邮箱）" + savedLocal;
                             }
                         }
                     }

@@ -5,7 +5,7 @@
 - **旧机 · 全功能版（`qunyufly`，包名 `com.qunyu.feishu`）**：短信 / 来电 / 应用通知转发、规则引擎、多通道推送、Root 保活、企业微信 / 飞书 / 钉钉 / 邮件 / 局域网 HTTP 远控、远程发短信、自动解锁、截图、拍照、电量与充电控制、看门狗自修复。
 - **新机 · 精简版（`qunyulite`，包名 `com.qunyu.feishu.lite`）**：只负责把本机消息转发到旧机 / 群通道，静态广播 + Root 白名单保活，无常驻服务、无前台服务、无 LSP，另含「远程控制旧手机」与验证码一键填充。
 - **LSP 模块（`qykeep`，包名 `com.qunyu.feishu.keepalive`）**：开机自动解锁 SIM 卡 PIN、防冻结加固。
-- **Magisk 脚本（`magisk/`）**：`qy_boot.sh`、`qy_keepalive.sh`、`qy_remote_unlock.sh`，负责开机自启、保活哨兵与唤醒。
+- **Magisk / KernelSU 脚本（`magisk/`）**：`qy_boot.sh`、`qy_keepalive.sh`（旧机保活哨兵）、`qy_remote_unlock.sh`（远程解锁）、`qy_lite_keepalive.sh`（主力机精简版进程守护，被精简版打包进 APK assets 并由 `RootKeep.fix()` 自动部署到 `/data/adb/service.d/`），负责开机自启、保活哨兵与唤醒。
 
 ## 目录
 
@@ -16,7 +16,6 @@ qykeep/        LSP 模块源码
 magisk/        Magisk 开机与看门狗脚本
 01-截图-旧机全功能版/   真机界面截图（已对敏感信息打码）
 02-截图-新机精简版/     真机界面截图
-03-宣传视频/            宣传视频 + 电脑端消息截图（已打码）
 04-APK/                 编译好的三份 APK
 05-源码/                与上述一致的脱敏源码副本
 使用说明.md             完整安装、配置、指令与故障排查说明
@@ -25,9 +24,10 @@ magisk/        Magisk 开机与看门狗脚本
 ## 编译
 
 需要 JDK 17、Android SDK 33、Android build-tools（aapt2 / d8 / apksigner / zipalign）。
-三个 `build.sh` 顶部的 `ROOT` / `JDK` / `BT` / `AJ` 按本机路径修改；签名口令**不写在仓库里**，构建前自行设置：
+三个 `build.sh` 顶部的 `TOOLS` 指向本机工具链目录（可用环境变量 `QY_TOOLS` 覆盖），签名口令**不写在仓库里**，构建前自行设置：
 
 ```bash
+export QY_TOOLS="/path/to/tools"      # 含 jdk17/ bt34/ plat33/
 export KS_PASS="你的签名口令"
 bash qunyufly/build.sh
 bash qunyulite/build.sh
@@ -36,12 +36,21 @@ bash qykeep/build.sh
 
 首次构建会生成各自的 `.jks` 签名文件（已被 `.gitignore` 排除）。
 
+> Windows + Git Bash 注意：`aapt2.exe` 不认 Git Bash 的 `/c/...` 路径，也不认含中文的路径。
+> 脚本内已用 `pwd -W` 处理路径分隔符；若仓库放在中文目录下，请把整个 `05-源码` 复制到纯英文路径下再构建。
+> 精简版构建会从 `../magisk/qy_lite_keepalive.sh` 读取守护脚本打包进 APK 的 `assets/`。
+
 ## 隐私与安全
 
 - 本仓库**不包含**任何个人邮箱、手机号、群机器人 Webhook Key、令牌、锁屏密码、SIM PIN、签名密钥或设备序列号。
-- 锁屏密码 / SIM PIN **无默认值**，需要在使用者自己的手机上设置，AES 加密存储且不回显明文。
-- 所有截图与视频中的群名、取件码、地址、局域网 IP、邮箱等均已做马赛克 + 高斯模糊处理。
+- 锁屏密码 / SIM PIN **无默认值**（`GuardPrefs.DEFAULT_PIN` 为空串），需要在使用者自己的手机上设置，AES 加密存储且不回显明文。
+- 所有截图中的群名、取件码、地址、局域网 IP、邮箱等均已做马赛克 + 高斯模糊处理。
 - 若你曾使用过默认密码或公开过 Webhook，请自行在对应平台重置。
+
+## 图标
+
+- 启动器图标：插画（`res/mipmap-*/ic_launcher.png`，5 档密度 48/72/96/144/192）。
+- 通知栏小图标：同一角色的黑白线稿版（`res/drawable-*/ic_stat_qy.png`，24/36/48/72/96），透明背景，仅用于状态栏与通知小图标。
 
 ## 许可
 

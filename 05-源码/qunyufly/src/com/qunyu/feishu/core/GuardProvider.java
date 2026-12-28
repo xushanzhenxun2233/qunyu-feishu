@@ -19,7 +19,7 @@ import java.util.Arrays;
  * - 仅允许系统（uid 1000）、SystemUI、shell 与本应用访问，其他应用一律拒绝；
  * - 返回值仅在进程间内存传递，落盘始终为 AES 密文。
  *
- * query content://com.qunyu.feishu.guard/sim -> pin
+ * query content://com.qunyu.feishu.guard/sim -> pin, auto（auto=1 自动解锁，0 关闭）
  */
 public class GuardProvider extends ContentProvider {
     public static final String AUTHORITY = "com.qunyu.feishu.guard";
@@ -46,14 +46,15 @@ public class GuardProvider extends ContentProvider {
 
     @Override
     public Cursor query(Uri uri, String[] projection, String selection, String[] selectionArgs, String sortOrder) {
-        MatrixCursor c = new MatrixCursor(new String[]{"pin"});
+        MatrixCursor c = new MatrixCursor(new String[]{"pin", "auto"});
         try {
             if (uri == null || !PATH_SIM.equals(uri.getLastPathSegment())) return c;
             if (!callerAllowed()) return c;
             Context ctx = getContext();
             if (ctx == null) return c;
-            String pin = new GuardPrefs(ctx).simPin();
-            c.addRow(new Object[]{pin == null ? "" : pin});
+            GuardPrefs gp = new GuardPrefs(ctx);
+            String pin = gp.simAutoUnlock() ? gp.simPin() : "";
+            c.addRow(new Object[]{pin == null ? "" : pin, gp.simAutoUnlock() ? "1" : "0"});
         } catch (Throwable ignored) {
         }
         return c;

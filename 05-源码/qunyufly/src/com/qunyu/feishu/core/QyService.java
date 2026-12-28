@@ -125,7 +125,8 @@ public class QyService extends Service implements GuardEngine.Host {
             }
             if (gprefs.running()) ensureEngine();
         } else if (Guard.ACTION_CHECK.equals(a)) {
-            if (engine != null && engine.isRunning()) engine.doHealth(true);
+            // 后台看门狗只做轻量检查，root 体检由 GuardEngine 按 10 分钟节流，避免 Magisk 频繁弹授权提示
+            if (engine != null && engine.isRunning()) engine.doHealth(false);
         } else if (Guard.ACTION_CHECK_MAIL.equals(a)) {
             if (engine != null && engine.isRunning()) engine.kickMail();
         } else if (Guard.ACTION_REPAIR.equals(a)) {
@@ -239,10 +240,9 @@ public class QyService extends Service implements GuardEngine.Host {
             int flags = PendingIntent.FLAG_UPDATE_CURRENT;
             if (Build.VERSION.SDK_INT >= 23) flags |= PendingIntent.FLAG_IMMUTABLE;
             PendingIntent pi = PendingIntent.getBroadcast(this, 100, i, flags);
-            long at = System.currentTimeMillis() + 60000L;
-            boolean exact = Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms();
-            if (exact) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
-            else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
+            long at = System.currentTimeMillis() + 300000L;
+            // 无需精确闹钟：root 看门狗每 30 秒已检查进程，这里只作兜底，5 分钟一次避免频繁唤醒
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
         } catch (Throwable ignored) {}
     }
 

@@ -207,7 +207,7 @@ public class RemoteCmdActivity extends Activity {
         col.addView(Qy.section(this, "自定义指令"));
         LinearLayout custom = Qy.card(this);
         fCustom = new QyTextField(this, "指令内容", "", InputType.TYPE_CLASS_TEXT, false);
-        fCustom.setHelper("例如：限制充电 30W / 充电上限 80 / 发短信 13800138000 验证码 123456 / 帮助");
+        fCustom.setHelper("例如：限制充电 30W / 充电上限 80 / 发短信 手机号 短信内容 / 帮助");
         custom.addView(fCustom, Qy.match());
         TextView btnCustom = Qy.outlined(this, "发送指令", 0);
         btnCustom.setOnClickListener(new View.OnClickListener() {
