@@ -60,7 +60,7 @@ class HomePage extends Page {
         hero.addView(stats);
         root.addView(hero, Qy.match(12));
 
-        root.addView(Qy.tv(c, "静态广播接收 + Root 后台白名单保活 · 无常驻服务 / 前台服务 / LSP，收到消息时才被唤醒", 12, QyTheme.onSurfaceVariant, 0), Qy.match(12));
+        root.addView(Qy.tv(c, "静态广播接收 + 通知监听 · 无常驻服务 / 前台服务 / LSP，收到消息时才被唤醒；Root 白名单为可选增强", 12, QyTheme.onSurfaceVariant, 0), Qy.match(12));
 
         // 权限待办
         permCard = Qy.card(c, QyTheme.errorContainer, 20, 16);
@@ -196,10 +196,8 @@ class HomePage extends Page {
             public void onClick(View v) {
                 if (Perms.missingRuntime(c).length > 0) Perms.requestRuntime(act, 201);
                 else if (!Perms.listener(c)) Perms.openListenerSettings(c);
-                else if (!Perms.rootCached()) {
-                    Qy.snack(act, "正在申请 Root 并修复后台白名单…");
-                    com.qunyu.feishu.lite.core.RootKeep.fixAsync(c, null);
-                }
+                else if (!Perms.overlay(c)) Perms.openOverlaySettings(c);
+                else if (!Perms.notifications(c)) Perms.requestRuntime(act, 201);
             }
         });
     }

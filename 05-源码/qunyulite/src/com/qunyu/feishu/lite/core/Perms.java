@@ -12,7 +12,7 @@ import android.provider.Settings;
 import java.util.ArrayList;
 import java.util.List;
 
-/** 主力机轻量版权限工具：只保留转发必需的项，不检测 Root / 悬浮窗 / 保活白名单。 */
+/** 主力机轻量版权限工具：只保留转发必需的项；Root 是可选项，不计入待办。 */
 public final class Perms {
     public static final String PKG = "com.qunyu.feishu.lite";
 
@@ -111,19 +111,6 @@ public final class Perms {
         }
     }
 
-    /** 在多任务管理界面隐藏本应用，减少被一键清理 / 杀后台的概率 */
-    public static void hideFromRecents(Activity a) {
-        try {
-            android.app.ActivityManager am = (android.app.ActivityManager) a.getSystemService(Context.ACTIVITY_SERVICE);
-            if (am == null) return;
-            java.util.List<android.app.ActivityManager.AppTask> tasks = am.getAppTasks();
-            if (tasks == null) return;
-            for (android.app.ActivityManager.AppTask t : tasks) {
-                try { t.setExcludeFromRecents(true); } catch (Throwable ignored) {}
-            }
-        } catch (Throwable ignored) {}
-    }
-
     public static void openAppSettings(Context c) {
         try {
             c.startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
@@ -139,7 +126,6 @@ public final class Perms {
         if (!notifications(c)) l.add("通知权限");
         if (!listener(c)) l.add("通知使用权");
         if (!overlay(c)) l.add("悬浮窗权限（验证码气泡）");
-        if (!rootCached()) l.add("Root 权限（后台保活）");
         return l;
     }
 }

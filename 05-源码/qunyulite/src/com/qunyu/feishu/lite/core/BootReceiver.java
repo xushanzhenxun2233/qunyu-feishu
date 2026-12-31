@@ -4,12 +4,11 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 
-/** 开机只重新绑定通知监听，不启动任何常驻服务。 */
+/** 开机只重新绑定通知监听，不启动任何常驻服务，也不申请 Root。 */
 public class BootReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context ctx, Intent intent) {
         try { NotifyListener.requestRebindNow(ctx); } catch (Throwable ignored) {}
-        // 开机重新补一次 root 后台白名单（厂商重启后会清空部分 appops / 免冻结配置）
-        RootKeep.fixAsync(ctx, null);
+        // 旧版曾在这里自动调用 su 修白名单，会在开机时弹 Root 授权提示；现在 Root 只由用户手动点击触发。
     }
 }

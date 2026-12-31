@@ -21,7 +21,7 @@ echo "[1/7] aapt2 compile"
 
 echo "[2/7] aapt2 link"
 "$BT/aapt2.exe" link -o "$WIN_ROOT/build/base.apk" -I "$AJ" --manifest "$WIN_ROOT/AndroidManifest.xml" --java "$WIN_ROOT/build/gen" \
-  --min-sdk-version 26 --target-sdk-version 33 --version-code 1 --version-name 1.0.0 "$B/res.zip"
+  --min-sdk-version 26 --target-sdk-version 33 --version-code 2 --version-name 1.0.1 "$B/res.zip"
 
 echo "[3/7] javac"
 SRCS=$(find "$PRJ/src" "$B/gen" -name "*.java")
@@ -32,7 +32,7 @@ CLASSES=$(find "$B/classes" -name "*.class")
 "$JDK/bin/java" -cp "$BT/lib/d8.jar" com.android.tools.r8.D8 --release --lib "$AJ" --min-api 26 --output "$B/dex" $CLASSES
 
 echo "[5/7] package"
-python "$PRJ/add_dex.py" "$B/base.apk" "$B/dex/classes.dex" "$B/unsigned.apk" "$ROOT/../magisk/qy_lite_keepalive.sh"
+python "$PRJ/add_dex.py" "$B/base.apk" "$B/dex/classes.dex" "$B/unsigned.apk"
 
 echo "[6/7] zipalign"
 "$BT/zipalign.exe" -f 4 "$B/unsigned.apk" "$B/aligned.apk"

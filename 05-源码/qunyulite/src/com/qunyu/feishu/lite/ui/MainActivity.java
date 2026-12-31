@@ -68,10 +68,9 @@ public class MainActivity extends Activity {
     }
 
     private void afterAgree() {
-        // 多任务界面隐藏本应用，减少被清理 / 杀后台的概率
-        Perms.hideFromRecents(this);
-        // 首次进入即申请 root 并写入后台白名单（异步，不阻塞界面）
-        com.qunyu.feishu.lite.core.RootKeep.fixAsync(this, null);
+        // Root 是可选增强：启动时绝不自动申请 su（否则每次打开都会弹「未授予 Root 权限」提示）。
+        // 仅当旧版曾部署过「每 60 秒 am start」的看门狗脚本时，这里静默清理一次，防止应用被自动拉到前台。
+        com.qunyu.feishu.lite.core.RootKeep.cleanupLegacyAsync(this);
         if (Build.VERSION.SDK_INT >= 33 && !Perms.notifications(this)) {
             try { requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 200); }
             catch (Throwable ignored) {}

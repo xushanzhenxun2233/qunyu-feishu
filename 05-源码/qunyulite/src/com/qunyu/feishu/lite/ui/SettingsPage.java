@@ -109,7 +109,7 @@ class SettingsPage extends Page {
         // ---------------- 权限与系统 ----------------
         root.addView(Qy.section(c, "权限与系统"));
         LinearLayout permCard = Qy.card(c);
-        permCard.addView(Qy.tv(c, "轻量版需要 Root 把应用放进后台运行 / 电池 / 免冻结白名单，防止静态广播被厂商省电策略拦截；不需要 LSP 模块、前台服务或邮件远控。", 12, QyTheme.onSurfaceVariant, 0));
+        permCard.addView(Qy.tv(c, "轻量版不用 Root 也能正常转发（静态广播 + 通知监听）。Root 是可选项：只有点下方按钮时才会申请授权，把本应用加入后台运行 / 电池 / 免冻结白名单，减少被系统清理的概率；不点则永远不会弹 Root 提示。", 12, QyTheme.onSurfaceVariant, 0));
         LinearLayout pb = Qy.row(c);
         TextView btnReq = Qy.tonal(c, "一键申请运行时权限", 0);
         btnReq.setOnClickListener(new View.OnClickListener() {
@@ -142,19 +142,19 @@ class SettingsPage extends Page {
         blp2.leftMargin = Qy.dp(8);
         pb.addView(btnBattery, blp2);
         permCard.addView(pb, Qy.match(12));
-        final TextView btnRoot = Qy.filled(c, "Root 一键授权并修复", R.drawable.ic_bolt);
+        final TextView btnRoot = Qy.filled(c, "Root 增强（可选）：写入后台白名单", R.drawable.ic_bolt);
         btnRoot.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 btnRoot.setEnabled(false);
-                Qy.snack(act, "正在申请 Root 并修复后台白名单…");
+                Qy.snack(act, "正在申请 Root 授权（仅本次手动触发）…");
                 com.qunyu.feishu.lite.core.RootKeep.fixAsync(c, new Runnable() {
                     @Override
                     public void run() {
                         btnRoot.setEnabled(true);
                         refreshPermRows();
                         Qy.snack(act, com.qunyu.feishu.lite.core.RootKeep.cachedRoot()
-                                ? "Root 后台白名单已修复" : "Root 授权失败，请在 Root 管理器里允许本应用");
+                                ? "已写入后台白名单（Root 增强生效）" : "未获得 Root 授权，已跳过（不影响普通使用）");
                     }
                 });
             }
@@ -207,7 +207,7 @@ class SettingsPage extends Page {
         root.addView(Qy.section(c, "关于"));
         LinearLayout about = Qy.card(c);
         about.addView(Qy.tv(c, "群玉飞书 · 主力机", 18, QyTheme.onSurface, 1));
-        about.addView(Qy.tv(c, "版本 1.0.0 (1)", 12, QyTheme.onSurfaceVariant, 0), Qy.match(4));
+        about.addView(Qy.tv(c, "版本 1.0.1 (2)", 12, QyTheme.onSurfaceVariant, 0), Qy.match(4));
         about.addView(Qy.divider(c));
         about.addView(linkRow("Powered by", "椰子味", "https://github.com/xushanzhenxun2233"));
         about.addView(linkRow("转发内核来自", "SmsForwarder", "https://github.com/pppscn/SmsForwarder"));
@@ -300,7 +300,7 @@ class SettingsPage extends Page {
     }
 
     private String licenseText() {
-        return "群玉飞书 · 主力机 1.0.0\n\n"
+        return "群玉飞书 · 主力机 1.0.1\n\n"
                 + "1. 转发内核参考并精简自开源项目 SmsForwarder：\n"
                 + "   https://github.com/pppscn/SmsForwarder\n"
                 + "   Copyright (c) pppscn，BSD 2-Clause 许可。本应用为独立实现的轻量版本。\n\n"
@@ -327,7 +327,7 @@ class SettingsPage extends Page {
         addPermRow(permBox, "通知使用权", "读取应用通知（验证码助手 / 通知转发）", Perms.listener(c));
         addPermRow(permBox, "悬浮窗权限", "验证码顶部悬浮气泡", Perms.overlay(c));
         addPermRow(permBox, "电池优化白名单", "避免熄屏后被系统限制后台", Perms.ignoringBattery(c));
-        addPermRow(permBox, "Root 权限", "后台运行 / 电池 / 免冻结白名单，防止广播被拦", Perms.rootCached());
+        addPermRow(permBox, "Root 权限（可选）", "后台运行 / 电池 / 免冻结白名单，点上方按钮才申请", Perms.rootCached());
         if (tvRootFix != null) tvRootFix.setText(com.qunyu.feishu.lite.core.RootKeep.statusText(c));
     }
 

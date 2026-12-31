@@ -1,11 +1,13 @@
 # 群玉飞书 · Qunyu Feishu
 
+> **2026 年最后一更（1.0.1，祝大家新年快乐）**：主力机精简版去掉每 60 秒 `am start` 的看门狗（修复自动跳前台），启动 / 开机不再自动申请 Root（修复每次打开弹「未授予 Root 权限」），Root 改为设置页手动开启的可选增强。
+
 一套 Android 双机协同的**短信转发 + 远程控制**方案，由全功能版（旧机）与精简版（新机）组成：
 
 - **旧机 · 全功能版（`qunyufly`，包名 `com.qunyu.feishu`）**：短信 / 来电 / 应用通知转发、规则引擎、多通道推送、Root 保活、企业微信 / 飞书 / 钉钉 / 邮件 / 局域网 HTTP 远控、远程发短信、自动解锁、截图、拍照、电量与充电控制、看门狗自修复。
-- **新机 · 精简版（`qunyulite`，包名 `com.qunyu.feishu.lite`）**：只负责把本机消息转发到旧机 / 群通道，静态广播 + Root 白名单保活，无常驻服务、无前台服务、无 LSP，另含「远程控制旧手机」与验证码一键填充。
+- **新机 · 精简版（`qunyulite`，包名 `com.qunyu.feishu.lite`）**：只负责把本机消息转发到旧机 / 群通道，静态广播 + 通知监听按需唤醒，Root 后台白名单为**可选增强**（仅在设置页手动点击时才申请），无常驻服务、无前台服务、无 LSP、无看门狗，另含「远程控制旧手机」与验证码一键填充。
 - **LSP 模块（`qykeep`，包名 `com.qunyu.feishu.keepalive`）**：开机自动解锁 SIM 卡 PIN、防冻结加固。
-- **Magisk / KernelSU 脚本（`magisk/`）**：`qy_boot.sh`、`qy_keepalive.sh`（旧机保活哨兵）、`qy_remote_unlock.sh`（远程解锁）、`qy_lite_keepalive.sh`（主力机精简版进程守护，被精简版打包进 APK assets 并由 `RootKeep.fix()` 自动部署到 `/data/adb/service.d/`），负责开机自启、保活哨兵与唤醒。
+- **Magisk / KernelSU 脚本（`magisk/`）**：`qy_boot.sh`、`qy_keepalive.sh`（旧机保活哨兵）、`qy_remote_unlock.sh`（远程解锁），负责旧机的开机自启、保活哨兵与唤醒；精简版不使用任何 Magisk / KernelSU 脚本。
 
 ## 目录
 
@@ -38,7 +40,6 @@ bash qykeep/build.sh
 
 > Windows + Git Bash 注意：`aapt2.exe` 不认 Git Bash 的 `/c/...` 路径，也不认含中文的路径。
 > 脚本内已用 `pwd -W` 处理路径分隔符；若仓库放在中文目录下，请把整个 `05-源码` 复制到纯英文路径下再构建。
-> 精简版构建会从 `../magisk/qy_lite_keepalive.sh` 读取守护脚本打包进 APK 的 `assets/`。
 
 ## 隐私与安全
 
